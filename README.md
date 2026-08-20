@@ -1,33 +1,30 @@
-# Kale OS
+# Kale OS — IDE fork (MPRA-IDE)
 
-Local agentic IDE. Product name: **Kale OS**. Not production yet; the current build is the late-stage system.
-
-This repository is the Code-OSS (Visual Studio Code open source) fork at the core of that product. It is not Microsoft Visual Studio Code.
-
-**Lineage:** Kale OS is MPRA-IDE after the MITS-AIS major paper. The submitted capstone met the paper requirements. This tree is that system with later development applied.
-
-**Paper (MPRA-IDE):** [Ontario Tech Scholaris](https://ontariotechu.scholaris.ca/items/d357a2fb-3a12-4f14-8e62-c7f4d4d8ea9f)  
-**Supervisor:** Professor Miguel Vargas Martin
+Local agentic IDE. **Kale OS** is the product name (late-stage, not production). **MPRA-IDE** is the MITS-AIS major paper this grew from.
 
 ![Kale OS](kale-os.png)
 
-This repository is the IDE fork, not the full runtime. `git clone` here will not start Kale OS (Ordinarius Engine, Comms, Columbus, and Librarian are private).
+**Paper:** [Ontario Tech Scholaris](https://ontariotechu.scholaris.ca/items/d357a2fb-3a12-4f14-8e62-c7f4d4d8ea9f) · **Supervisor:** Professor Miguel Vargas Martin
 
-## Capstone (MPRA-IDE)
+This repository is a **Code-OSS** fork (not Microsoft Visual Studio Code). It is the editor host. **`git clone` here does not start Kale OS** — engine, Comms, Columbus, and Librarian are private.
 
-CODE, ITSEC, and RESEARCH experts (model, RAG, tools, Memory Bank) with manual selection, 83% automatic routing, and sequential collaboration. Only ITSEC was fine-tuned (QLoRA on Security+ and CEH material). ActionProxy default-denies paths, commands, and outbound network.
+## What the paper shipped
 
-On author-designed domain tasks: **+11–19 points** vs the base 7B model; multi-expert collaboration **+17% completeness**.
+CODE, ITSEC, RESEARCH (model + RAG + tools + Memory Bank). Manual pick, 83% auto-routing, sequential collaboration. Only ITSEC QLoRA (Security+ / CEH). ActionProxy default-denies paths, commands, outbound network.
 
-## Product (Kale OS)
+Author-designed domain tasks: **+11–19 points** vs the base 7B; collaboration **+17% completeness**.
+
+## What Kale OS is now
 
 Named agents under RA: Coder, Sentinel (from ITSEC), Columbus, Librarian.
 
-## Related repos
+**Stack (this fork):** TypeScript, Electron, Code-OSS, Rust fabric (UDS / SharedArrayBuffer / mmap) in the private monorepo.
+
+## Related public forks
 
 - [ordinarius-extension](https://github.com/ATA-SAHIN/ordinarius-extension) — Continue.dev fork (expert UI)
-- [ordinarius-lab](https://github.com/ATA-SAHIN/ordinarius-lab) — expert pipeline lab
+- [ordinarius-lab](https://github.com/ATA-SAHIN/ordinarius-lab) — Open WebUI fork (pipeline lab)
 
-## License / upstream
+## License
 
-Fork of [microsoft/vscode](https://github.com/microsoft/vscode) (Code-OSS), MIT. See `LICENSE.txt`.
+MIT via Code-OSS. See `LICENSE.txt`. Upstream: [microsoft/vscode](https://github.com/microsoft/vscode).

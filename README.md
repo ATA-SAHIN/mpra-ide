@@ -1,23 +1,23 @@
-# MPRA-IDE
+# Kale OS
 
-AI-native multi-expert integrated development environment. Master’s major paper, MITS-AIS (AI in Security), Ontario Tech University.
+Local agentic IDE. Product name: **Kale OS**. Not production yet; the current build is the late-stage system.
 
-**Supervisor:** Professor Miguel Vargas Martin  
-**Paper (Ontario Tech Scholaris):** https://ontariotechu.scholaris.ca/items/d357a2fb-3a12-4f14-8e62-c7f4d4d8ea9f
+This repository is the Code-OSS (Visual Studio Code open source) fork at the core of that product. It is not Microsoft Visual Studio Code.
 
-This repository is a **Code-OSS (Visual Studio Code open source) fork** with a zero-copy fabric for the Multi-Persona Research Assistant. It is not Microsoft Visual Studio Code.
+**Lineage:** Kale OS is MPRA-IDE after the MITS-AIS major paper. The submitted capstone met the paper requirements. This tree is that system with later development applied.
 
-The capstone snapshot met the MITS-AIS major-paper requirements. This tree is that system with the later development applied.
+**Paper (MPRA-IDE):** [Ontario Tech Scholaris](https://ontariotechu.scholaris.ca/items/d357a2fb-3a12-4f14-8e62-c7f4d4d8ea9f)  
+**Supervisor:** Professor Miguel Vargas Martin
 
-## Capstone (submitted system)
+## Capstone (MPRA-IDE)
 
 CODE, ITSEC, and RESEARCH experts (model, RAG, tools, Memory Bank) with manual selection, 83% automatic routing, and sequential collaboration. Only ITSEC was fine-tuned (QLoRA on Security+ and CEH material). ActionProxy default-denies paths, commands, and outbound network.
 
 On author-designed domain tasks: **+11–19 points** vs the base 7B model; multi-expert collaboration **+17% completeness**.
 
-## Current system
+## Product (Kale OS)
 
-The same product, continued after submission. Experts are named agents under RA: Coder, Sentinel (from ITSEC), Columbus, Librarian. Internally this build is also called Kale OS.
+Named agents under RA: Coder, Sentinel (from ITSEC), Columbus, Librarian.
 
 ## Related repos
 

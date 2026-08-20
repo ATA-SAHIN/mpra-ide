@@ -2841,6 +2841,33 @@ export class CommandCenter {
 		return this._checkout(repository, { detached: true, treeish });
 	}
 
+	@command('git.graph.restoreSandbox', { repository: true })
+	async restoreSandbox(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<boolean> {
+		if (!historyItem) {
+			return false;
+		}
+
+		try {
+			await repository.reset(historyItem.id, true);
+			
+			// Optional: Also clean untracked files
+			try {
+				const untrackedGroups = [repository.untrackedGroup];
+				const untrackedFiles = untrackedGroups.reduce((acc, group) => [...acc, ...group.resourceStates.map(r => r.resourceUri)], [] as Uri[]);
+				if (untrackedFiles.length > 0) {
+					await repository.clean(untrackedFiles);
+				}
+			} catch (e) {
+				// Ignore clean error
+			}
+			
+			return true;
+		} catch (err: any) {
+			window.showErrorMessage(l10n.t("Failed to restore sandbox: {0}", err.message));
+			return false;
+		}
+	}
+
 	@command('git.graph.checkoutDetached', { repository: true })
 	async checkoutDetached2(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<boolean> {
 		if (!historyItem) {

@@ -95,7 +95,7 @@ import { IChatResponseViewModel, isResponseVM } from '../../../common/model/chat
 import { IChatAgentService } from '../../../common/participants/chatAgents.js';
 import { ILanguageModelToolsService } from '../../../common/tools/languageModelToolsService.js';
 import { ChatHistoryNavigator } from '../../../common/widget/chatWidgetHistoryService.js';
-import { ChatSessionPrimaryPickerAction, ChatSubmitAction, IChatExecuteActionContext, OpenDelegationPickerAction, OpenModelPickerAction, OpenModePickerAction, OpenPermissionPickerAction, OpenSessionTargetPickerAction, OpenWorkspacePickerAction } from '../../actions/chatExecuteActions.js';
+import { ChatSessionPrimaryPickerAction, ChatSubmitAction, IChatExecuteActionContext, OpenDelegationPickerAction, OpenModelPickerAction, OpenLoraPickerAction, OpenModePickerAction, OpenPermissionPickerAction, OpenSessionTargetPickerAction, OpenWorkspacePickerAction } from '../../actions/chatExecuteActions.js';
 import { AgentSessionProviders, getAgentSessionProvider } from '../../agentSessions/agentSessions.js';
 import { IAgentSessionsService } from '../../agentSessions/agentSessionsService.js';
 import { ChatAttachmentModel } from '../../attachments/chatAttachmentModel.js';
@@ -128,7 +128,7 @@ import { WorkspacePickerActionItem } from './workspacePickerActionItem.js';
 import { ChatContextUsageWidget } from '../../widgetHosts/viewPane/chatContextUsageWidget.js';
 import { Target } from '../../../common/promptSyntax/promptTypes.js';
 import { EnhancedModelPickerActionItem } from './modelPickerActionItem2.js';
-
+import { ILoraPickerDelegate, LoraPickerActionItem } from './loraPickerActionItem.js';
 const $ = dom.$;
 
 const INPUT_EDITOR_MAX_HEIGHT = 250;
@@ -400,6 +400,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 	private readonly _optionContextKeys: Map<string, IContextKey<string>> = new Map();
 
 	private _currentLanguageModel = observableValue<ILanguageModelChatMetadataAndIdentifier | undefined>('_currentLanguageModel', undefined);
+	private _currentLora = observableValue<string>('_currentLora', 'base');
 
 	get currentLanguageModel() {
 		return this._currentLanguageModel.get()?.identifier;
@@ -1010,6 +1011,12 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 				this._attachmentModel.clearAndSetContext(...state.attachments);
 			}
 
+			// Sync selected LoRA
+			const targetLora = state?.selectedLora ?? 'base';
+			if (targetLora !== this._currentLora.get()) {
+				this._currentLora.set(targetLora, undefined);
+			}
+
 			// Sync input text
 			if (this._inputEditor) {
 				this._inputEditor.setValue(state?.inputText || '');
@@ -1244,6 +1251,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 				kind: mode.kind
 			},
 			selectedModel: this._currentLanguageModel.get(),
+			selectedLora: this._currentLora.get(),
 			selections: this._inputEditor?.getSelections() || [],
 			contrib: {},
 		};
@@ -2248,6 +2256,16 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 						},
 					};
 					return this.modelWidget = this.instantiationService.createInstance(EnhancedModelPickerActionItem, action, itemDelegate, pickerOptions);
+				} else if (action.id === OpenLoraPickerAction.ID && action instanceof MenuItemAction) {
+					const delegate: ILoraPickerDelegate = {
+						currentLora: this._currentLora,
+						setLora: (loraId: string) => {
+							this._currentLora.set(loraId, undefined);
+							// Also trigger a re-render if needed, but the observable should handle it.
+						},
+						currentModel: this._currentLanguageModel
+					};
+					return this.instantiationService.createInstance(LoraPickerActionItem, action, delegate, pickerOptions);
 				} else if (action.id === OpenModePickerAction.ID && action instanceof MenuItemAction) {
 					const delegate: IModePickerDelegate = {
 						currentMode: this._currentModeObservable,

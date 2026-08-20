@@ -3,18 +3,15 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { Codicon } from '../../../../../base/common/codicons.js';
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { isNumber } from '../../../../../base/common/types.js';
 import { localize } from '../../../../../nls.js';
 import { MenuId } from '../../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
-import { ContextKeyExpr } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { TerminalSettingId } from '../../../../../platform/terminal/common/terminal.js';
 import { registerWorkbenchContribution2, WorkbenchPhase, type IWorkbenchContribution } from '../../../../common/contributions.js';
-import { IChatWidgetService } from '../../../chat/browser/chat.js';
-import { ChatContextKeys } from '../../../chat/common/actions/chatContextKeys.js';
+import { IViewsService } from '../../../../services/views/common/viewsService.js';
 import { ILanguageModelToolsService } from '../../../chat/common/tools/languageModelToolsService.js';
 import { registerActiveInstanceAction, sharedWhenClause } from '../../../terminal/browser/terminalActions.js';
 import { TerminalContextMenuGroup } from '../../../terminal/browser/terminalMenus.js';
@@ -144,37 +141,50 @@ registerWorkbenchContribution2(ChatAgentToolsContribution.ID, ChatAgentToolsCont
 registerActiveInstanceAction({
 	id: TerminalChatAgentToolsCommandId.ChatAddTerminalSelection,
 	title: localize('addTerminalSelection', 'Add Terminal Selection to Chat'),
-	precondition: ContextKeyExpr.and(ChatContextKeys.enabled, sharedWhenClause.terminalAvailable),
-	menu: [
-		{
-			id: MenuId.TerminalInstanceContext,
-			group: TerminalContextMenuGroup.Chat,
-			order: 1,
-			when: ContextKeyExpr.and(ChatContextKeys.enabled, TerminalContextKeys.textSelected)
-		},
-	],
+	precondition: sharedWhenClause.terminalAvailable,
+	menu: {
+		id: MenuId.TerminalInstanceContext,
+		group: TerminalContextMenuGroup.Chat,
+		order: 1,
+		when: TerminalContextKeys.textSelected
+	},
 	run: async (activeInstance, _c, accessor) => {
-		const chatWidgetService = accessor.get(IChatWidgetService);
+		console.error('[ORDINARIUS-DEBUG] ★★★ Add Terminal Selection handler CALLED ★★★');
+		console.error('[ORDINARIUS-DEBUG] activeInstance type:', activeInstance?.constructor?.name);
+		console.error('[ORDINARIUS-DEBUG] activeInstance.selection (raw):', JSON.stringify(activeInstance.selection));
+		console.error('[ORDINARIUS-DEBUG] _ordinariusCachedSelection:', JSON.stringify((activeInstance as any)._ordinariusCachedSelection));
 
-		const selection = activeInstance.selection;
+		// Also try reading directly from xterm raw
+		const xtermRaw = (activeInstance as any).xterm?.raw;
+		let xtermSelection: string | undefined;
+		if (xtermRaw) {
+			try {
+				xtermSelection = xtermRaw.hasSelection() ? xtermRaw.getSelection() : undefined;
+			} catch (e) {
+				console.error('[ORDINARIUS-DEBUG] xterm.raw.getSelection() error:', e);
+			}
+		}
+		console.error('[ORDINARIUS-DEBUG] xtermRaw direct selection:', JSON.stringify(xtermSelection));
+
+		const viewsService = accessor.get(IViewsService);
+
+		// Priority chain: cached > activeInstance.selection > xterm direct
+		let selection = (activeInstance as any)._ordinariusCachedSelection
+			|| activeInstance.selection
+			|| xtermSelection;
+
+		console.error('[ORDINARIUS-DEBUG] Final resolved selection:', selection ? `"${selection.substring(0, 50)}..."` : 'NULL');
 		if (!selection) {
 			return;
 		}
 
-		const chatView = chatWidgetService.lastFocusedWidget ?? await chatWidgetService.revealWidget();
-		if (!chatView) {
-			return;
+		const pane = await viewsService.openView('workbench.panel.ordinarius.view', true);
+		console.error('[ORDINARIUS-DEBUG] openView returned:', pane ? `pane(${pane.constructor?.name})` : 'NULL');
+		console.error('[ORDINARIUS-DEBUG] has addTerminalSelection?', pane ? ('addTerminalSelection' in pane) : false);
+		if (pane && 'addTerminalSelection' in pane) {
+			(pane as any).addTerminalSelection(selection);
+			console.error('[ORDINARIUS-DEBUG] ✓ addTerminalSelection called!');
 		}
-
-		chatView.attachmentModel.addContext({
-			id: `terminal-selection-${Date.now()}`,
-			kind: 'generic' as const,
-			name: localize('terminalSelection', 'Terminal Selection'),
-			fullName: localize('terminalSelection', 'Terminal Selection'),
-			value: selection,
-			icon: Codicon.terminal
-		});
-		chatView.focusInput();
 	}
 });
 

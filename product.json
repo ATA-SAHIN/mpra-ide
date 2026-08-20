@@ -1,9 +1,9 @@
 {
-	"nameShort": "Code - OSS",
-	"nameLong": "Code - OSS",
-	"applicationName": "code-oss",
-	"dataFolderName": ".vscode-oss",
-	"win32MutexName": "vscodeoss",
+	"nameShort": "KALE IAE",
+	"nameLong": "KALE Integrated Agentic Environment",
+	"applicationName": "kale-iae",
+	"dataFolderName": ".kale-iae",
+	"win32MutexName": "kaleiae",
 	"licenseName": "MIT",
 	"licenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt",
 	"serverLicenseUrl": "https://github.com/microsoft/vscode/blob/main/LICENSE.txt",
@@ -155,5 +155,67 @@
 		"github-enterprise": [
 			"GitHub.copilot-chat"
 		]
+	},
+	"extensionsGallery": {
+		"serviceUrl": "https://open-vsx.org/vscode/gallery",
+		"itemUrl": "https://open-vsx.org/extension/{publisher}/{name}",
+		"resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",
+		"controlUrl": "",
+		"nlsBaseUrl": "",
+		"publisherUrl": "https://open-vsx.org/namespace/{publisher}"
+	},
+	"extensionRecommendations": {
+		"tomoki1207.pdf": {
+			"onFileOpen": [
+				{
+					"pathGlob": "**/*.pdf",
+					"important": true
+				}
+			]
+		},
+		"mathematic.vscode-pdf": {
+			"onFileOpen": [
+				{
+					"pathGlob": "**/*.pdf",
+					"important": true
+				}
+			]
+		},
+		"hediet.vscode-drawio": {
+			"onFileOpen": [
+				{
+					"pathGlob": "**/*.drawio",
+					"important": true
+				},
+				{
+					"pathGlob": "**/*.drawio.svg",
+					"important": true
+				}
+			]
+		},
+		"ms-vscode.hexeditor": {
+			"onFileOpen": [
+				{
+					"pathGlob": "**/*.bin",
+					"important": true
+				},
+				{
+					"pathGlob": "**/*.exe",
+					"important": true
+				},
+				{
+					"pathGlob": "**/*.dll",
+					"important": true
+				}
+			]
+		},
+		"jock.svg": {
+			"onFileOpen": [
+				{
+					"pathGlob": "**/*.svg",
+					"important": true
+				}
+			]
+		}
 	}
 }

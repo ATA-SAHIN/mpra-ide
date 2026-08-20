@@ -271,10 +271,12 @@
 }
 
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon:not(.codicon) {
-	background-image: url('../../../media/code-icon.svg');
+	background-image: url('../../../media/code-icon.png?v=5');
 	background-repeat: no-repeat;
-	background-position: center center;
-	background-size: 16px;
+	background-position: left center;
+	background-size: contain;
+	width: 90px !important;
+	margin-left: -5px;
 }
 
 .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon.codicon {

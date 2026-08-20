@@ -124,6 +124,11 @@ declare module 'vscode' {
 		readonly permissionLevel?: string;
 
 		/**
+		 * The selected LoRA adapter to apply to the inference model, if applicable.
+		 */
+		readonly loraAdapter?: string;
+
+		/**
 		 * Whether any hooks are enabled for this request.
 		 */
 		readonly hasHooksEnabled: boolean;

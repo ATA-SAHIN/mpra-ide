@@ -230,13 +230,31 @@ function getElectron(arch: string): () => NodeJS.ReadWriteStream {
 
 async function main(arch: string = process.arch): Promise<void> {
 	const electronPath = path.join(root, '.build', 'electron');
+	
+	// Check if Electron binary already exists (offline mode)
+	if (fs.existsSync(electronPath)) {
+		console.log('✅ Electron binary already exists, skipping download');
+		return;
+	}
+	
+	// Check if we should skip download (CI/offline mode)
+	if (process.env.ELECTRON_SKIP_BINARY_DOWNLOAD === '1') {
+		console.log('⚠️  ELECTRON_SKIP_BINARY_DOWNLOAD=1, skipping download');
+		console.log('   Run without this flag to download Electron binary');
+		return;
+	}
+	
+	console.log('📦 Downloading Electron binary...');
 	await util.rimraf(electronPath)();
 	await util.streamToPromise(getElectron(arch)());
+	console.log('✅ Electron binary downloaded successfully');
 }
 
 if (import.meta.main) {
 	main(process.argv[2]).catch(err => {
-		console.error(err);
+		console.error('❌ Electron download failed:', err.message);
+		console.error('   This usually means no internet connection.');
+		console.error('   Backend/Frontend can still run without VS Code.');
 		process.exit(1);
 	});
 }

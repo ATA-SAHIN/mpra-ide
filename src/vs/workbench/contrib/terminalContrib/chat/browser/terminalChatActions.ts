@@ -7,6 +7,7 @@ import { Codicon } from '../../../../../base/common/codicons.js';
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
 import { URI } from '../../../../../base/common/uri.js';
+
 import { localize, localize2 } from '../../../../../nls.js';
 import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr } from '../../../../../platform/contextkey/common/contextkey.js';
@@ -26,13 +27,14 @@ import { IInstantiationService, ServicesAccessor } from '../../../../../platform
 import { getIconId } from '../../../terminal/browser/terminalIcon.js';
 import { TerminalChatController } from './terminalChatController.js';
 import { TerminalCapability } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
-import { isString } from '../../../../../base/common/types.js';
 import { CommandsRegistry } from '../../../../../platform/commands/common/commands.js';
 import { IPreferencesService, IOpenSettingsOptions } from '../../../../services/preferences/common/preferences.js';
 import { ConfigurationTarget } from '../../../../../platform/configuration/common/configuration.js';
 import { TerminalChatAgentToolsSettingId } from '../../chatAgentTools/common/terminalChatAgentToolsConfiguration.js';
 import { IMarkdownString } from '../../../../../base/common/htmlContent.js';
 import { AbstractInlineChatAction } from '../../../inlineChat/browser/inlineChatActions.js';
+
+import { OrdinariusContextKeys } from '../../../ordinarius/common/ordinariusContextKeys.js';
 
 registerActiveXtermAction({
 	id: TerminalChatCommandId.Start,
@@ -46,41 +48,29 @@ registerActiveXtermAction({
 	},
 	f1: true,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
 		ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated),
-		TerminalChatContextKeys.hasChatAgent
 	),
 	menu: {
 		id: MenuId.TerminalInstanceContext,
 		group: TerminalContextMenuGroup.Chat,
 		order: 2,
-		when: ChatContextKeys.enabled
+		when: ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated)
 	},
 	run: (_xterm, _accessor, activeInstance, opts?: unknown) => {
-		if (isDetachedTerminalInstance(activeInstance)) {
-			return;
+		let value = (opts as any)?.query;
+		if (value === undefined) {
+			const selection = activeInstance?.selection;
+			value = selection !== undefined && selection !== '' ? selection : undefined;
 		}
 
-		const contr = TerminalChatController.activeChatController || TerminalChatController.get(activeInstance);
-		if (!contr) {
-			return;
-		}
-
-		if (opts) {
-			function isValidOptionsObject(obj: unknown): obj is { query: string; isPartialQuery?: boolean } {
-				return typeof obj === 'object' && obj !== null && 'query' in obj && isString(obj.query);
+		if (activeInstance && !isDetachedTerminalInstance(activeInstance)) {
+			const terminalChatController = TerminalChatController.activeChatController || TerminalChatController.get(activeInstance);
+			terminalChatController?.terminalChatWidget?.reveal();
+			if (value) {
+				terminalChatController?.terminalChatWidget?.setValue(value);
 			}
-			opts = isString(opts) ? { query: opts } : opts;
-			if (isValidOptionsObject(opts)) {
-				contr.updateInput(opts.query, false);
-				if (!opts.isPartialQuery) {
-					contr.terminalChatWidget?.acceptInput();
-				}
-			}
-
+			terminalChatController?.terminalChatWidget?.focus();
 		}
-
-		contr.terminalChatWidget?.reveal();
 	}
 });
 
@@ -104,7 +94,7 @@ registerActiveXtermAction({
 	icon: Codicon.close,
 	f1: true,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
+		OrdinariusContextKeys.enabled,
 		TerminalChatContextKeys.visible,
 	),
 	run: (_xterm, _accessor, activeInstance) => {
@@ -122,7 +112,7 @@ registerActiveXtermAction({
 	shortTitle: localize2('run', 'Run'),
 	category: AbstractInlineChatAction.category,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
+		OrdinariusContextKeys.enabled,
 		ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated),
 		TerminalChatContextKeys.requestActive.negate(),
 		TerminalChatContextKeys.responseContainsCodeBlock,
@@ -155,7 +145,7 @@ registerActiveXtermAction({
 	shortTitle: localize2('runFirst', 'Run First'),
 	category: AbstractInlineChatAction.category,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
+		OrdinariusContextKeys.enabled,
 		ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated),
 		TerminalChatContextKeys.requestActive.negate(),
 		TerminalChatContextKeys.responseContainsMultipleCodeBlocks
@@ -188,7 +178,7 @@ registerActiveXtermAction({
 	category: AbstractInlineChatAction.category,
 	icon: Codicon.insert,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
+		OrdinariusContextKeys.enabled,
 		ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated),
 		TerminalChatContextKeys.requestActive.negate(),
 		TerminalChatContextKeys.responseContainsCodeBlock,
@@ -221,7 +211,7 @@ registerActiveXtermAction({
 	shortTitle: localize2('insertFirst', 'Insert First'),
 	category: AbstractInlineChatAction.category,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
+		OrdinariusContextKeys.enabled,
 		ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated),
 		TerminalChatContextKeys.requestActive.negate(),
 		TerminalChatContextKeys.responseContainsMultipleCodeBlocks
@@ -254,7 +244,7 @@ registerActiveXtermAction({
 	icon: Codicon.refresh,
 	category: AbstractInlineChatAction.category,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
+		OrdinariusContextKeys.enabled,
 		ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated),
 		TerminalChatContextKeys.requestActive.negate(),
 	),
@@ -296,7 +286,7 @@ registerActiveXtermAction({
 	title: localize2('viewInChat', 'View in Chat'),
 	category: AbstractInlineChatAction.category,
 	precondition: ContextKeyExpr.and(
-		ChatContextKeys.enabled,
+		OrdinariusContextKeys.enabled,
 		ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.terminalHasBeenCreated),
 		TerminalChatContextKeys.requestActive.negate(),
 	),
@@ -324,7 +314,7 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 			title: localize2('viewHiddenChatTerminals', 'View Hidden Chat Terminals'),
 			category: localize2('terminalCategory2', 'Terminal'),
 			f1: true,
-			precondition: ContextKeyExpr.and(TerminalChatContextKeys.hasHiddenChatTerminals, ChatContextKeys.enabled),
+			precondition: ContextKeyExpr.and(TerminalChatContextKeys.hasHiddenChatTerminals, OrdinariusContextKeys.enabled),
 			menu: [{
 				id: MenuId.ViewTitle,
 				when: ContextKeyExpr.and(TerminalChatContextKeys.hasHiddenChatTerminals, ContextKeyExpr.equals('view', ChatViewId)),

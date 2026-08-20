@@ -1367,6 +1367,7 @@ export interface IChatSendRequestOptions {
 	rejectedConfirmationData?: any[];
 	attachedContext?: IChatRequestVariableEntry[];
 	resolvedVariables?: IChatRequestVariableEntry[];
+	loraAdapter?: string;
 
 	/** The target agent ID can be specified with this property instead of using @ in 'message' */
 	agentId?: string;

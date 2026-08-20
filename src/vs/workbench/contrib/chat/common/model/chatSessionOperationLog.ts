@@ -159,6 +159,7 @@ const inputStateSchema = Adapt.object<ISerializableChatModelInputState, ISeriali
 	attachments: Adapt.v(i => i.attachments, objectsEqual),
 	mode: Adapt.v(i => i.mode, (a, b) => a.id === b.id),
 	selectedModel: Adapt.v(i => i.selectedModel, (a, b) => a?.identifier === b?.identifier),
+	selectedLora: Adapt.v(i => i.selectedLora),
 	inputText: Adapt.v(i => i.inputText),
 	selections: Adapt.v(i => i.selections, objectsEqual),
 	contrib: Adapt.v(i => i.contrib, objectsEqual),

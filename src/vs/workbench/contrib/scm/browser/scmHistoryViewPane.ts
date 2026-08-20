@@ -20,6 +20,7 @@ import { ContextKeyExpr, IContextKey, IContextKeyService } from '../../../../pla
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { ServiceCollection } from '../../../../platform/instantiation/common/serviceCollection.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { IOpenEvent, WorkbenchCompressibleAsyncDataTree } from '../../../../platform/list/browser/listService.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
@@ -1651,13 +1652,15 @@ export class SCMHistoryViewPane extends ViewPane {
 
 	private readonly _contextMenuDisposables = new MutableDisposable<DisposableStore>();
 
+	private readonly _scopedInstantiationService: IInstantiationService;
+
 	constructor(
 		options: IViewPaneOptions,
 		@IEditorService private readonly _editorService: IEditorService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 		@IMenuService private readonly _menuService: IMenuService,
 		@IProgressService private readonly _progressService: IProgressService,
-		@ISCMViewService private readonly _scmViewService: ISCMViewService,
+		@ISCMViewService private _scmViewService: ISCMViewService,
 		@IConfigurationService configurationService: IConfigurationService,
 		@IContextMenuService contextMenuService: IContextMenuService,
 		@IKeybindingService keybindingService: IKeybindingService,
@@ -1674,12 +1677,80 @@ export class SCMHistoryViewPane extends ViewPane {
 			showActions: ViewPaneShowActions.WhenExpanded
 		}, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 
+		let scopedInstantiationService = instantiationService;
+
+		// Hack to isolate global SCM history view from Computer repository
+		if (options.id === 'workbench.scm.history' || options.id === 'workbench.view.computerExplorer.scm.history') {
+			const originalScmViewService = this._scmViewService;
+			const proxyScmViewService = new Proxy(originalScmViewService, {
+				get(target, prop, receiver) {
+					if (prop === 'repositories') {
+						const allRepos = Reflect.get(target, prop, receiver);
+						if (options.id === 'workbench.scm.history') {
+							return allRepos.filter((repo: any) => repo.provider.label !== 'computer');
+						} else {
+							return allRepos.filter((repo: any) => repo.provider.label === 'computer');
+						}
+					}
+					if (prop === 'activeRepository') {
+						const activeRepoObs = Reflect.get(target, prop, receiver);
+						return derived(reader => {
+							const activeRepo = activeRepoObs.read(reader);
+							if (activeRepo) {
+								const label = activeRepo.repository.provider.label;
+								if (options.id === 'workbench.scm.history') {
+									if (label === 'computer') return undefined;
+								} else {
+									if (label !== 'computer') return undefined;
+								}
+							}
+							return activeRepo;
+						});
+					}
+					return Reflect.get(target, prop, receiver);
+				}
+			});
+			this._scmViewService = proxyScmViewService;
+
+			const originalScmService = instantiationService.invokeFunction(accessor => accessor.get(ISCMService));
+			const proxyScmService = new Proxy(originalScmService, {
+				get(target, prop, receiver) {
+					if (prop === 'repositories') {
+						const allRepos = Reflect.get(target, prop, receiver);
+						const allReposArr = Array.from(allRepos as Iterable<any>);
+						if (options.id === 'workbench.scm.history') {
+							return allReposArr.filter((repo: any) => repo.provider.label !== 'computer');
+						} else {
+							return allReposArr.filter((repo: any) => repo.provider.label === 'computer');
+						}
+					}
+					if (prop === 'repositoryCount') {
+						const allRepos = Reflect.get(target, 'repositories', receiver);
+						const allReposArr = Array.from(allRepos as Iterable<any>);
+						if (options.id === 'workbench.scm.history') {
+							return allReposArr.filter((repo: any) => repo.provider.label !== 'computer').length;
+						} else {
+							return allReposArr.filter((repo: any) => repo.provider.label === 'computer').length;
+						}
+					}
+					return Reflect.get(target, prop, receiver);
+				}
+			});
+
+			scopedInstantiationService = instantiationService.createChild(new ServiceCollection(
+				[ISCMViewService, proxyScmViewService],
+				[ISCMService, proxyScmService]
+			));
+		}
+
+		this._scopedInstantiationService = scopedInstantiationService;
+
 		this._scmProviderCtx = ContextKeys.SCMProvider.bindTo(this.scopedContextKeyService);
 		this._scmCurrentHistoryItemRefHasRemote = ContextKeys.SCMCurrentHistoryItemRefHasRemote.bindTo(this.scopedContextKeyService);
 		this._scmCurrentHistoryItemRefHasBase = ContextKeys.SCMCurrentHistoryItemRefHasBase.bindTo(this.scopedContextKeyService);
 		this._scmCurrentHistoryItemRefInFilter = ContextKeys.SCMCurrentHistoryItemRefInFilter.bindTo(this.scopedContextKeyService);
 
-		this._actionRunner = this.instantiationService.createInstance(SCMHistoryViewPaneActionRunner);
+		this._actionRunner = this._scopedInstantiationService.createInstance(SCMHistoryViewPaneActionRunner);
 		this._register(this._actionRunner);
 
 		this._register(this._refreshThrottler);
@@ -1730,7 +1801,7 @@ export class SCMHistoryViewPane extends ViewPane {
 			}
 
 			// Create view model
-			this._treeViewModel = this.instantiationService.createInstance(SCMHistoryViewModel);
+			this._treeViewModel = this._scopedInstantiationService.createInstance(SCMHistoryViewModel);
 			this._visibilityDisposables.add(this._treeViewModel);
 
 			// Wait for first repository to be initialized
@@ -1986,24 +2057,24 @@ export class SCMHistoryViewPane extends ViewPane {
 	private _createTree(container: HTMLElement): void {
 		this._treeIdentityProvider = new SCMHistoryTreeIdentityProvider();
 
-		const resourceLabels = this.instantiationService.createInstance(ResourceLabels, { onDidChangeVisibility: this.onDidChangeBodyVisibility });
+		const resourceLabels = this._scopedInstantiationService.createInstance(ResourceLabels, { onDidChangeVisibility: this.onDidChangeBodyVisibility });
 		this._register(resourceLabels);
 
-		this._treeDataSource = this.instantiationService.createInstance(SCMHistoryTreeDataSource, () => this._treeViewModel.viewMode.get());
+		this._treeDataSource = this._scopedInstantiationService.createInstance(SCMHistoryTreeDataSource, () => this._treeViewModel.viewMode.get());
 		this._register(this._treeDataSource);
 
 		const compressionEnabled = observableConfigValue('scm.compactFolders', true, this.configurationService);
 
-		this._tree = this.instantiationService.createInstance(
+		this._tree = this._scopedInstantiationService.createInstance(
 			WorkbenchCompressibleAsyncDataTree,
 			'SCM History Tree',
 			container,
 			new ListDelegate(),
 			new SCMHistoryTreeCompressionDelegate(),
 			[
-				this.instantiationService.createInstance(HistoryItemRenderer, this.viewDescriptorService.getViewLocationById(this.id)),
-				this.instantiationService.createInstance(HistoryItemChangeRenderer, () => this._treeViewModel.viewMode.get(), resourceLabels),
-				this.instantiationService.createInstance(HistoryItemLoadMoreRenderer, this._repositoryIsLoadingMore, () => this._loadMore()),
+				this._scopedInstantiationService.createInstance(HistoryItemRenderer, this.viewDescriptorService.getViewLocationById(this.id)),
+				this._scopedInstantiationService.createInstance(HistoryItemChangeRenderer, () => this._treeViewModel.viewMode.get(), resourceLabels),
+				this._scopedInstantiationService.createInstance(HistoryItemLoadMoreRenderer, this._repositoryIsLoadingMore, () => this._loadMore()),
 			],
 			this._treeDataSource,
 			{

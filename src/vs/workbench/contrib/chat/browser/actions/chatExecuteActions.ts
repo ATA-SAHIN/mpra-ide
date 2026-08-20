@@ -454,6 +454,34 @@ export class OpenModelPickerAction extends Action2 {
 	}
 }
 
+export class OpenLoraPickerAction extends Action2 {
+	static readonly ID = 'workbench.action.chat.openLoraPicker';
+
+	constructor() {
+		super({
+			id: OpenLoraPickerAction.ID,
+			title: localize2('interactive.openLoraPicker.label', "Open Faculty (LoRA) Picker"),
+			category: CHAT_CATEGORY,
+			f1: false,
+			precondition: ChatContextKeys.enabled,
+			menu: {
+				id: MenuId.ChatInput,
+				order: 3.5,
+				group: 'navigation',
+				when: ContextKeyExpr.and(
+					ChatContextKeys.enabled,
+					ChatContextKeys.location.isEqualTo(ChatAgentLocation.Chat),
+					ChatContextKeys.inQuickChat.negate()
+				)
+			}
+		});
+	}
+
+	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
+		// Handled via action view item in chatInputPart
+	}
+}
+
 export class OpenPermissionPickerAction extends Action2 {
 	static readonly ID = 'workbench.action.chat.openPermissionPicker';
 
@@ -1033,6 +1061,7 @@ export function registerChatExecuteActions() {
 	registerAction2(ToggleChatModeAction);
 	registerAction2(SwitchToNextModelAction);
 	registerAction2(OpenModelPickerAction);
+	registerAction2(OpenLoraPickerAction);
 	registerAction2(OpenPermissionPickerAction);
 	registerAction2(OpenModePickerAction);
 	registerAction2(OpenSessionTargetPickerAction);

@@ -73,17 +73,15 @@ export class StartSessionAction extends Action2 {
 			}]
 		});
 	}
-	override run(accessor: ServicesAccessor, ...args: unknown[]): any {
 
+	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<any> {
 		const codeEditorService = accessor.get(ICodeEditorService);
 		const editor = codeEditorService.getActiveCodeEditor();
+
 		if (!editor || editor.isSimpleWidget) {
-			// well, at least we tried...
 			return;
 		}
 
-
-		// precondition does hold
 		return editor.invokeWithinContext((editorAccessor) => {
 			const kbService = editorAccessor.get(IContextKeyService);
 			const logService = editorAccessor.get(ILogService);

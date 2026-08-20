@@ -1658,6 +1658,9 @@ export interface IChatModelInputState {
 	/** Currently selected language model, if any */
 	selectedModel: ILanguageModelChatMetadataAndIdentifier | undefined;
 
+	/** Currently selected LoRA (Fakülte), if any */
+	selectedLora?: string;
+
 	/** Current input text */
 	inputText: string;
 
@@ -1681,6 +1684,7 @@ export interface ISerializableChatModelInputState {
 		identifier: string;
 		metadata: ILanguageModelChatMetadata;
 	} | undefined;
+	selectedLora?: string;
 	inputText: string;
 	selections: ISelection[];
 	contrib: Record<string, unknown>;
@@ -1866,6 +1870,7 @@ class InputModel implements IInputModel {
 			attachments: [],
 			mode: { id: 'agent', kind: ChatModeKind.Agent },
 			selectedModel: undefined,
+			selectedLora: 'base',
 			inputText: '',
 			selections: [],
 			contrib: {},
@@ -1904,6 +1909,7 @@ class InputModel implements IInputModel {
 				identifier: value.selectedModel.identifier,
 				metadata: value.selectedModel.metadata
 			} : undefined,
+			selectedLora: value.selectedLora,
 			inputText: value.inputText,
 			selections: value.selections
 		};
@@ -2195,6 +2201,7 @@ export class ChatModel extends Disposable implements IChatModel {
 				identifier: serializedInputState.selectedModel.identifier,
 				metadata: serializedInputState.selectedModel.metadata
 			},
+			selectedLora: serializedInputState.selectedLora,
 			contrib: serializedInputState.contrib,
 			inputText: serializedInputState.inputText,
 			selections: serializedInputState.selections

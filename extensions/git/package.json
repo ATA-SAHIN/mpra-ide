@@ -45,6 +45,13 @@
     "timeline",
     "workspaceTrust"
   ],
+  "activationEvents": [
+    "onView:scm",
+    "onView:scmRepositories", 
+    "workspaceContains:.git",
+    "workspaceContains:.git/HEAD",
+    "onStartupFinished"
+  ],
   "categories": [
     "Other"
   ],
@@ -482,6 +489,12 @@
       {
         "command": "git.graph.checkout",
         "title": "%command.graphCheckout%",
+        "category": "Git",
+        "enablement": "!operationInProgress"
+      },
+      {
+        "command": "git.graph.restoreSandbox",
+        "title": "Restore Sandbox to this state",
         "category": "Git",
         "enablement": "!operationInProgress"
       },
@@ -2682,6 +2695,11 @@
         }
       ],
       "scm/historyItem/context": [
+        {
+          "command": "git.graph.restoreSandbox",
+          "when": "scmProvider == git",
+          "group": "1_checkout@1"
+        },
         {
           "command": "git.graph.checkoutDetached",
           "when": "scmProvider == git",

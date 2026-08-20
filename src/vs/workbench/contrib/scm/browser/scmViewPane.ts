@@ -16,6 +16,7 @@ import { ResourceLabels, IResourceLabel, IFileLabelOptions } from '../../../brow
 import { CountBadge } from '../../../../base/browser/ui/countBadge/countBadge.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { ServiceCollection } from '../../../../platform/instantiation/common/serviceCollection.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { IContextKeyService, IContextKey, ContextKeyExpr, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -1458,6 +1459,33 @@ export class SCMViewPane extends ViewPane {
 		this._viewMode = this.getViewMode();
 		this._viewSortKey = this.getViewSortKey();
 
+		// Hack to isolate global SCM view from Computer repository
+		if (this.id === 'workbench.scm' || this.id === 'workbench.scm.repositories') {
+			const originalScmViewService = this.scmViewService;
+			const proxyScmViewService = new Proxy(originalScmViewService, {
+				get(target: any, prop: string | symbol, receiver: any) {
+					if (prop === 'visibleRepositories' || prop === 'repositories') {
+						const repos = target[prop];
+						return Array.from(repos).filter((r: any) => !r.provider.rootUri?.fsPath?.includes('/.openclaw/data/computer'));
+					}
+					if (prop === 'onDidChangeVisibleRepositories') {
+						return (listener: any, thisArgs?: any, disposables?: any) => {
+							return target.onDidChangeVisibleRepositories((e: any) => {
+								const added = Array.from(e.added || []).filter((r: any) => !r.provider.rootUri?.fsPath?.includes('/.openclaw/data/computer'));
+								const removed = Array.from(e.removed || []).filter((r: any) => !r.provider.rootUri?.fsPath?.includes('/.openclaw/data/computer'));
+								listener.call(thisArgs, { added, removed });
+							}, thisArgs, disposables);
+						};
+					}
+					return Reflect.get(target, prop, receiver);
+				}
+			});
+			(this as any).scmViewService = proxyScmViewService;
+			const services = new ServiceCollection();
+			services.set(ISCMViewService, proxyScmViewService);
+			(this as any).instantiationService = this.instantiationService.createChild(services);
+		}
+
 		// Context Keys
 		this.viewModeContextKey = ContextKeys.SCMViewMode.bindTo(contextKeyService);
 		this.viewModeContextKey.set(this._viewMode);
@@ -1580,8 +1608,9 @@ export class SCMViewPane extends ViewPane {
 			}
 		}, this, this.disposables);
 
-		this.disposables.add(this.instantiationService.createInstance(RepositoryVisibilityActionController));
-
+		if (this.id !== 'workbench.view.computerExplorer.scm') {
+			this.disposables.add(this.instantiationService.createInstance(RepositoryVisibilityActionController));
+		}
 		this.themeService.onDidFileIconThemeChange(this.updateIndentStyles, this, this.disposables);
 		this.updateIndentStyles(this.themeService.getFileIconTheme());
 	}

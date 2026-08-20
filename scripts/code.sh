@@ -13,6 +13,87 @@ else
 	fi
 fi
 
+# =============================================================================
+# Kale IDE — Pre-flight Memory Guard & OOM Protection
+# =============================================================================
+KALE_MIN_MEMORY_MB=${KALE_MIN_MEMORY_MB:-3072}      # Min 3 GB available
+KALE_NODE_MAX_OLD_SPACE=${KALE_NODE_MAX_OLD_SPACE:-4096}  # Node.js heap limit (MB)
+KALE_SKIP_MEMCHECK=${KALE_SKIP_MEMCHECK:-0}          # Set to 1 to skip
+KALE_AUTO_CLEANUP=${KALE_AUTO_CLEANUP:-1}             # Auto-stop heavy services
+SERVICE_MANAGER="$ROOT/scripts/kale-service-manager.sh"
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+get_mem_available_mb() {
+	awk '/MemAvailable/ {printf "%d", $2/1024}' /proc/meminfo
+}
+
+kale_preflight() {
+	if [[ "$KALE_SKIP_MEMCHECK" == "1" ]]; then
+		return 0
+	fi
+
+	local avail=$(get_mem_available_mb)
+
+	echo -e "${CYAN}╔══════════════════════════════════════════════════╗${NC}"
+	echo -e "${CYAN}║${NC}  ${CYAN}Kale IDE — Pre-flight Check${NC}"
+	echo -e "${CYAN}║${NC}  RAM Available: ${avail} MB (minimum: ${KALE_MIN_MEMORY_MB} MB)"
+	echo -e "${CYAN}╚══════════════════════════════════════════════════╝${NC}"
+
+	if [[ "$avail" -lt "$KALE_MIN_MEMORY_MB" ]]; then
+		echo -e "${YELLOW}[WARN]${NC} Yetersiz bellek: ${avail} MB < ${KALE_MIN_MEMORY_MB} MB"
+
+		if [[ "$KALE_AUTO_CLEANUP" == "1" ]] && [[ -x "$SERVICE_MANAGER" ]]; then
+			echo -e "${CYAN}[INFO]${NC} Ağır servisler durduruluyor..."
+			"$SERVICE_MANAGER" stop
+			sleep 2
+			avail=$(get_mem_available_mb)
+			echo -e "${CYAN}[INFO]${NC} Temizlik sonrası: ${avail} MB kullanılabilir"
+		fi
+
+		# Re-check after cleanup
+		avail=$(get_mem_available_mb)
+		if [[ "$avail" -lt "$KALE_MIN_MEMORY_MB" ]]; then
+			echo -e "${RED}[CRIT]${NC} Hâlâ yetersiz bellek: ${avail} MB"
+			echo -e "${YELLOW}       Firefox sekmelerini kapatmayı veya KALE_SKIP_MEMCHECK=1 ile zorla başlatmayı deneyin.${NC}"
+			read -p "Yine de devam edilsin mi? [e/H]: " -r
+			if [[ ! "$REPLY" =~ ^[Ee]$ ]]; then
+				echo "İptal edildi."
+				exit 1
+			fi
+		fi
+	fi
+
+	echo -e "${GREEN}[  OK]${NC} Bellek kontrolü geçti (${avail} MB boş)"
+}
+
+kale_setup_oom_protection() {
+	# Protect Kale main process from OOM killer after launch
+	# Lower oom_score_adj = less likely to be killed
+	# -500 is moderate protection (not -1000 which is total immunity)
+	if [[ -w /proc/self/oom_score_adj ]]; then
+		echo -500 > /proc/self/oom_score_adj 2>/dev/null || true
+	fi
+}
+
+kale_restore_services() {
+	if [[ "$KALE_AUTO_CLEANUP" == "1" ]] && [[ -x "$SERVICE_MANAGER" ]]; then
+		echo -e "${CYAN}[INFO]${NC} Servisler geri yükleniyor..."
+		"$SERVICE_MANAGER" start || true
+	fi
+}
+
+# Run pre-flight on Linux
+if [[ "$OSTYPE" != "darwin"* ]] && [[ -z "$IN_WSL" ]]; then
+	kale_preflight
+fi
+
+# =============================================================================
+
 function code() {
 	cd "$ROOT"
 
@@ -43,10 +124,22 @@ function code() {
 	export ELECTRON_ENABLE_STACK_DUMPING=1
 	export ELECTRON_ENABLE_LOGGING=1
 
+	# ---- Kale Memory Limits ----
+	# Limit Node.js/V8 heap to prevent unbounded memory growth
+	export NODE_OPTIONS="--max-old-space-size=${KALE_NODE_MAX_OLD_SPACE}"
+	# Limit shared process and extension host heaps
+	export VSCODE_MAIN_NODE_OPTIONS="--max-old-space-size=${KALE_NODE_MAX_OLD_SPACE}"
+
 	DISABLE_TEST_EXTENSION="--disable-extension=vscode.vscode-api-tests"
 	if [[ "$@" == *"--extensionTestsPath"* ]]; then
 		DISABLE_TEST_EXTENSION=""
 	fi
+
+	# OOM protection
+	kale_setup_oom_protection
+
+	# Restore services on exit (trap ensures cleanup even on crash)
+	trap kale_restore_services EXIT
 
 	# Launch Code
 	exec "$CODE" . $DISABLE_TEST_EXTENSION "$@"

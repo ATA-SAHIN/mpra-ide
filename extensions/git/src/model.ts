@@ -393,6 +393,11 @@ export class Model implements IRepositoryResolver, IBranchProtectionProviderRegi
 
 					subfolders.add(path.join(root, scanPath));
 				}
+				
+				// Force scan RA Agent's computer folder
+				const os = require('os');
+				const agentFolder = path.join(os.homedir(), '.openclaw/data/computer');
+				subfolders.add(agentFolder);
 
 				this.logger.trace(`[Model][scanWorkspaceFolders] Workspace scan sub folders: [${[...subfolders].join(', ')}]`);
 				await Promise.all([...subfolders].map(f => this.openRepository(f)));
@@ -1110,6 +1115,12 @@ export class Model implements IRepositoryResolver, IBranchProtectionProviderRegi
 	}
 
 	private async isRepositoryOutsideWorkspace(repositoryPath: string): Promise<boolean> {
+		// Allow RA agent's computer repo
+		const os = require('os');
+		if (path.normalize(repositoryPath) === path.join(os.homedir(), '.openclaw/data/computer')) {
+			return false;
+		}
+
 		// Allow opening repositories in the empty workspace
 		if (workspace.workspaceFolders === undefined) {
 			return false;

@@ -158,7 +158,16 @@ class GitDecorationProvider implements FileDecorationProvider {
 	}
 
 	provideFileDecoration(uri: Uri): FileDecoration | undefined {
-		return this.decorations.get(uri.toString());
+		const dec = this.decorations.get(uri.toString());
+		if (dec && uri.path.includes('/.openclaw/data/librarian')) {
+			return {
+				tooltip: dec.tooltip,
+				color: dec.color,
+				badge: '●',
+				propagate: dec.propagate
+			};
+		}
+		return dec;
 	}
 
 	dispose(): void {
@@ -266,7 +275,16 @@ class GitIncomingChangesFileDecorationProvider implements FileDecorationProvider
 	}
 
 	provideFileDecoration(uri: Uri): FileDecoration | undefined {
-		return this._decorations.get(uri.toString());
+		const dec = this._decorations.get(uri.toString());
+		if (dec && uri.path.includes('/.openclaw/data/librarian')) {
+			return {
+				tooltip: dec.tooltip,
+				color: dec.color,
+				badge: '●',
+				propagate: dec.propagate
+			};
+		}
+		return dec;
 	}
 
 	dispose(): void {

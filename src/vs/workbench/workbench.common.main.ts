@@ -212,7 +212,15 @@ import './contrib/inlineChat/browser/inlineChat.contribution.js';
 import './contrib/mcp/browser/mcp.contribution.js';
 import './contrib/chat/browser/chatSessions/chatSessions.contribution.js';
 import './contrib/chat/browser/contextContrib/chatContext.contribution.js';
+// Image Carousel
 import './contrib/imageCarousel/browser/imageCarousel.contribution.js';
+
+// Ordinarius
+import './contrib/ordinarius/browser/ordinarius.contribution.js';
+import './contrib/ordinarius/browser/computerExplorer/computerExplorer.contribution.js';
+import './contrib/ordinarius/browser/archiveExplorer/archiveExplorer.contribution.js';
+import './contrib/ordinarius/browser/academyExplorer/academyExplorer.contribution.js';
+import './contrib/ordinarius/browser/archblackExplorer/archblackExplorer.contribution.js';
 
 // Interactive
 import './contrib/interactive/browser/interactive.contribution.js';

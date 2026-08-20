@@ -3437,6 +3437,7 @@ export namespace ChatAgentRequest {
 			location2,
 			toolInvocationToken: Object.freeze<IToolInvocationContext>({ sessionResource: request.sessionResource }) as never,
 			tools,
+			loraAdapter: request.loraAdapter,
 			model,
 			editedFileEvents: request.editedFileEvents,
 			modeInstructions: request.modeInstructions?.content,
@@ -3476,6 +3477,8 @@ export namespace ChatAgentRequest {
 			delete (requestWithAllProps as any).hasHooksEnabled;
 			// eslint-disable-next-line local/code-no-any-casts
 			delete (requestWithAllProps as any).hooks;
+			// eslint-disable-next-line local/code-no-any-casts
+			delete (requestWithAllProps as any).loraAdapter;
 		}
 
 		if (!isProposedApiEnabled(extension, 'chatParticipantAdditions')) {

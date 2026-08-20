@@ -38,7 +38,7 @@ export class ExplorerService implements IExplorerService {
 	private editable: { stat: ExplorerItem; data: IEditableData } | undefined;
 	private config: IFilesConfiguration['explorer'];
 	private cutItems: ExplorerItem[] | undefined;
-	private view: IExplorerView | undefined;
+	private views: IExplorerView[] = [];
 	private model: ExplorerModel;
 	private onFileChangesScheduler: RunOnceScheduler;
 	private fileChangeEvents: FileChangesEvent[] = [];
@@ -155,7 +155,13 @@ export class ExplorerService implements IExplorerService {
 	}
 
 	registerView(contextProvider: IExplorerView): void {
-		this.view = contextProvider;
+		if (!this.views.includes(contextProvider)) {
+			this.views.push(contextProvider);
+		}
+	}
+
+	private get view(): IExplorerView | undefined {
+		return this.views.find(v => v.hasFocus()) || this.views[0];
 	}
 
 	getContext(respectMultiSelection: boolean, ignoreNestedChildren: boolean = false): ExplorerItem[] {

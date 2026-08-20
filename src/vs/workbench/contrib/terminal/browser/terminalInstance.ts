@@ -850,7 +850,159 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 				this._accessibilitySignalService.playSignal(AccessibilitySignal.terminalBell);
 			}));
 		}, 1000, this._store);
-		this._register(xterm.raw.onSelectionChange(() => this._onDidChangeSelection.fire(this)));
+		// Ordinarius Windsurf-parity custom floating Chat context button
+		let floatingChatWidget: HTMLElement | undefined;
+		this._register(xterm.raw.onSelectionChange(() => {
+			this._onDidChangeSelection.fire(this);
+
+			// CACHE SYNCHRONOUSLY BEFORE THE ASYNC RENDERER CLEARS THE STRING TRACT:
+			try {
+				if (xterm.raw.hasSelection()) {
+					let rawText = xterm.raw.getSelection();
+					// Store strict payload string mapping back into the terminal physics graph
+					if (rawText && rawText.trim().length > 0) {
+						(this as any)._ordinariusCachedSelection = rawText;
+					}
+				}
+			} catch (e) {
+				console.error("[Ordinarius Widget] Synchronous xterm selection read failed", e);
+			}
+
+			// Defer evaluation slightly to avoid xterm.js internal dimension layout crashes
+			setTimeout(() => {
+				if (!this.domElement) { return; }
+
+				let hasLocalSelection = false;
+				let selectionTextCheck = '';
+				try {
+					hasLocalSelection = xterm.raw.hasSelection();
+					selectionTextCheck = xterm.raw.getSelection() ?? '';
+				} catch (e) {
+					console.error("[Ordinarius Widget] xterm.raw.hasSelection crash caught", e);
+					return;
+				}
+
+				if (!hasLocalSelection || selectionTextCheck.trim().length === 0) {
+					console.error("[Ordinarius Widget] Selection empty. Widget hidden.");
+					if (floatingChatWidget) {
+						floatingChatWidget.style.display = 'none';
+					}
+					return;
+				}
+
+				console.error("[Ordinarius Widget] Selection valid boolean bypass! SYNCHRONOUS CACHE: ", (this as any)._ordinariusCachedSelection ? `"${(this as any)._ordinariusCachedSelection.substring(0, 25)}..."` : "NULL");
+
+				if (!floatingChatWidget) {
+					floatingChatWidget = document.createElement('div');
+					floatingChatWidget.className = 'ordinarius-floating-chat-button';
+					floatingChatWidget.style.position = 'absolute';
+					floatingChatWidget.style.zIndex = '9999';
+					floatingChatWidget.style.cursor = 'pointer';
+					floatingChatWidget.style.backgroundColor = 'var(--vscode-editorHoverWidget-background)';
+					floatingChatWidget.style.color = 'var(--vscode-editorHoverWidget-foreground)';
+					floatingChatWidget.style.border = '1px solid var(--vscode-editorHoverWidget-border)';
+					floatingChatWidget.style.padding = '4px 8px';
+					floatingChatWidget.style.borderRadius = '6px';
+					floatingChatWidget.style.fontSize = '12px';
+					floatingChatWidget.style.fontFamily = 'var(--vscode-font-family)';
+					floatingChatWidget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
+					floatingChatWidget.style.display = 'flex';
+					floatingChatWidget.style.alignItems = 'center';
+					floatingChatWidget.style.gap = '6px';
+					floatingChatWidget.style.opacity = '1';
+					floatingChatWidget.style.transition = 'opacity 0.2s';
+
+					// Construct UI safely using DOM nodes to satisfy VS Code TrustedHTML policies
+					const innerContainer = document.createElement('div');
+					innerContainer.style.display = 'flex';
+					innerContainer.style.alignItems = 'center';
+					innerContainer.style.gap = '4px';
+					innerContainer.style.pointerEvents = 'none';
+
+					const iconSpan = document.createElement('span');
+					iconSpan.className = 'codicon codicon-sparkle';
+					iconSpan.style.color = 'var(--vscode-textLink-foreground)';
+
+					const textSpan = document.createElement('span');
+					textSpan.textContent = 'Chat';
+
+					const hintSpan = document.createElement('span');
+					hintSpan.style.opacity = '0.6';
+					hintSpan.style.fontSize = '11px';
+					hintSpan.style.marginLeft = '2px';
+					hintSpan.textContent = 'Ctrl+I';
+
+					innerContainer.appendChild(iconSpan);
+					innerContainer.appendChild(textSpan);
+					innerContainer.appendChild(hintSpan);
+					floatingChatWidget.appendChild(innerContainer);
+
+					floatingChatWidget.onmouseenter = () => floatingChatWidget!.style.backgroundColor = 'var(--vscode-list-hoverBackground)';
+					floatingChatWidget.onmouseleave = () => floatingChatWidget!.style.backgroundColor = 'var(--vscode-editorHoverWidget-background)';
+
+					floatingChatWidget.onmousedown = (e) => {
+						// CRUISE CONTROL: Prevent browser focus-stealing completely!
+						e.preventDefault();
+						e.stopPropagation();
+					};
+
+					floatingChatWidget.onclick = async (e) => {
+						e.preventDefault();
+						e.stopPropagation();
+
+						// Explicitly open the Ordinarius Side Panel and pass the selection payload
+						try {
+							const pane = await this._viewsService.openView('workbench.panel.ordinarius.view', true);
+							if (pane) {
+								if ('focusInput' in pane) {
+									(pane as any).focusInput();
+								}
+								if ('addTerminalSelection' in pane) {
+									(pane as any).addTerminalSelection((this as any)._ordinariusCachedSelection);
+								}
+							}
+						} catch (err) {
+							console.error("[Ordinarius Widget] Failed to open side panel", err);
+						}
+
+						if (floatingChatWidget) {
+							floatingChatWidget.style.display = 'none';
+						}
+					};
+
+					const workbenchContainer = document.querySelector('.monaco-workbench') || document.body;
+					workbenchContainer.appendChild(floatingChatWidget);
+					this._register({ dispose: () => floatingChatWidget?.remove() });
+				}
+
+				// The newest xterm.js primarily renders selections via the WebGL Canvas engine, meaning .xterm-selection divs rarely exist.
+				const selectionDivs = this.domElement.querySelectorAll('.xterm-selection div');
+				const termRect = this.domElement.getBoundingClientRect();
+
+				if (selectionDivs.length > 0) {
+					const lastDiv = selectionDivs[selectionDivs.length - 1] as HTMLElement;
+					// Compute absolute position relative to the document page body bounds
+					const top = termRect.top + lastDiv.offsetTop + lastDiv.offsetHeight;
+					const left = termRect.left + lastDiv.offsetLeft + lastDiv.offsetWidth;
+
+					floatingChatWidget.style.display = 'flex';
+					floatingChatWidget.style.top = `${Math.min(top + 8, termRect.bottom - 35)}px`;
+
+					// Try to anchor exactly to the end of the selection visually
+					const pillWidth = 110;
+					floatingChatWidget.style.left = `${Math.min(left + 5, termRect.right - pillWidth - 10)}px`;
+
+					console.error(`[Ordinarius Widget] Positioned via SelectionDivs at top: ${floatingChatWidget.style.top}, left: ${floatingChatWidget.style.left}`);
+				} else {
+					// Standalone top right corner fallback geometry for WebGL/Canvas terminals
+					floatingChatWidget.style.display = 'flex';
+					floatingChatWidget.style.top = `${termRect.top + 15}px`;
+					floatingChatWidget.style.left = `${termRect.right - 105}px`;
+
+					console.error(`[Ordinarius Widget] Positioned via Fallback at top: ${floatingChatWidget.style.top}, left: ${floatingChatWidget.style.left}`);
+				}
+			}, 50);
+		}));
 		this._register(xterm.raw.buffer.onBufferChange(() => this._refreshAltBufferContextKey()));
 
 		this._register(this._processManager.onProcessData(e => this._onProcessData(e)));

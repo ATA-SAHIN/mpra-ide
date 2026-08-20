@@ -5,7 +5,7 @@
 
 .file-icons-enabled .show-file-icons .vscode_getting_started_page-name-file-icon.file-icon::before {
 	content: ' ';
-	background-image: url('../../../../browser/media/code-icon.svg');
+	background-image: url('../../../../browser/media/code-icon.png');
 }
 
 .monaco-workbench .part.editor > .content .gettingStartedContainer {
@@ -39,13 +39,17 @@
 	height: 100%;
 }
 
+.monaco-workbench .part.editor > .content .gettingStartedContainer .header {
+	background-image: url('../../../../browser/media/code-icon.png?v=5');
+	background-size: 250px 100px;
+	background-repeat: no-repeat;
+	background-position: center top;
+	padding-top: 120px;
+	margin-bottom: 20px;
+}
+
 .monaco-workbench .part.editor > .content .gettingStartedContainer h1 {
-	padding: 5px 0 0;
-	margin: 0;
-	border: none;
-	font-weight: normal;
-	font-size: 2.7em;
-	white-space: nowrap;
+	display: none !important;
 }
 
 .monaco-workbench .part.editor > .content .gettingStartedContainer .title {
@@ -63,6 +67,10 @@
 .monaco-workbench.hc-black .part.editor > .content .gettingStartedContainer .subtitle,
 .monaco-workbench.hc-light .part.editor > .content .gettingStartedContainer .subtitle {
 	font-weight: 200;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer .subtitle {
+	display: none !important;
 }
 
 .monaco-workbench .part.editor > .content .gettingStartedContainer h2 {

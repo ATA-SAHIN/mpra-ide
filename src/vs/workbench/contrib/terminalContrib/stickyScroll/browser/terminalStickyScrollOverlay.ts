@@ -436,6 +436,11 @@ export class TerminalStickyScrollOverlay extends Disposable {
 			}
 			this._ligaturesAddon = new LigaturesAddon();
 			this._stickyScrollOverlay.loadAddon(this._ligaturesAddon);
+		}).catch(() => {
+			// Ligatures are an optional cosmetic addon. Some builds ship an
+			// incomplete @xterm/addon-ligatures package (missing the .js entry),
+			// which would otherwise bubble up as "An unknown error occurred".
+			// Swallow it — the terminal works fine without ligatures.
 		});
 
 		// Scroll to the command on click

@@ -1450,7 +1450,7 @@ export class FileSorter implements ITreeSorter<ExplorerItem> {
 			if (statB.isRoot) {
 				const workspaceA = this.contextService.getWorkspaceFolder(statA.resource);
 				const workspaceB = this.contextService.getWorkspaceFolder(statB.resource);
-				return workspaceA && workspaceB ? (workspaceA.index - workspaceB.index) : -1;
+				return workspaceA && workspaceB ? (workspaceA.index - workspaceB.index) : 0;
 			}
 
 			return -1;
@@ -1643,6 +1643,7 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
 		const isNative = data instanceof NativeDragAndDropData;
 		const effectType = (isNative || isCopy) ? ListDragOverEffectType.Copy : ListDragOverEffectType.Move;
 		const effect = { type: effectType, position: ListDragOverEffectPosition.Over };
+		console.log("[DND_TRACE] handleDragOver: target:", target?.name, "isNative:", isNative, "instance-root:", this.explorerService.roots[0]?.name, "root-uri:", this.explorerService.roots[0]?.resource?.toString());
 
 		// Native DND
 		if (isNative) {
@@ -1727,6 +1728,7 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
 
 		// All (target = model)
 		if (!target) {
+			console.log("[DND_TRACE] accept (no target)");
 			return { accept: true, bubble: TreeDragOverBubble.Down, effect };
 		}
 
@@ -1734,6 +1736,7 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
 		else {
 			if (target.isDirectory) {
 				if (target.isReadonly) {
+					console.log("[DND_TRACE] reject (readonly directory)");
 					return false;
 				}
 
@@ -1782,6 +1785,7 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
 
 	async drop(data: IDragAndDropData, target: ExplorerItem | undefined, targetIndex: number | undefined, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): Promise<void> {
 		this.compressedDropTargetDisposable.dispose();
+		console.log("[DND_TRACE] DROP called: target:", target?.name, "instance-root:", this.explorerService.roots[0]?.name, "root-uri:", this.explorerService.roots[0]?.resource?.toString());
 
 		// Find compressed target
 		if (target) {
@@ -1801,17 +1805,21 @@ export class FileDragAndDrop implements ITreeDragAndDrop<ExplorerItem> {
 			target = target.parent;
 		}
 		if (target.isReadonly) {
+			console.log("[DND_TRACE] DROP rejected: target is readonly:", target.name, target.resource?.toString());
 			return;
 		}
 		const resolvedTarget = target;
 		if (!resolvedTarget) {
+			console.log("[DND_TRACE] DROP rejected: no resolvedTarget");
 			return;
 		}
+		console.log("[DND_TRACE] DROP resolvedTarget:", resolvedTarget.name, resolvedTarget.resource?.toString());
 
 		try {
 
 			// External file DND (Import/Upload file)
 			if (data instanceof NativeDragAndDropData) {
+				console.log("[DND_TRACE] DROP NativeDragAndDropData -> ExternalFileImport to:", resolvedTarget.resource?.toString());
 				// Use local file import when supported
 				if (!isWeb || (isTemporaryWorkspace(this.contextService.getWorkspace()) && WebFileSystemAccess.supported(mainWindow))) {
 					const fileImport = this.instantiationService.createInstance(ExternalFileImport);
